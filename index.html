@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Triangle Mint</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: radial-gradient(circle at top, #1d4ed8, #020617 70%);
+      color: white;
+      min-height: 100vh;
+      text-align: center;
+      padding-bottom: 100px;
+    }
+
+    header {
+      display: flex;
+      justify-content: flex-end;
+      padding: 22px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 22px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      background: linear-gradient(135deg, #2563eb, #60a5fa);
+      color: white;
+      transition: 0.25s;
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.45);
+    }
+
+    button:hover {
+      transform: scale(1.05);
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 25px auto;
+      padding: 30px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 26px;
+      box-shadow: 0 0 45px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    h1 {
+      font-size: 42px;
+      margin-bottom: 5px;
+    }
+
+    h3 {
+      color: #bfdbfe;
+      margin-top: 0;
+    }
+
+    svg {
+      width: 220px;
+      margin: 20px 0;
+      filter: drop-shadow(0 0 25px #3b82f6);
+    }
+
+    .supply {
+      display: flex;
+      justify-content: space-around;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .supply-card {
+      width: 50%;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .supply-card span {
+      font-size: 24px;
+      font-weight: bold;
+      color: #93c5fd;
+    }
+
+    .mint-box {
+      margin-top: 22px;
+      padding: 20px;
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    input {
+      width: 90px;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      text-align: center;
+      font-size: 18px;
+      margin: 10px;
+    }
+
+    #status {
+      margin-top: 25px;
+      font-size: 17px;
+      color: #86efac;
+      font-weight: bold;
+      min-height: 24px;
+    }
+
+    .social-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      padding: 15px;
+      background: rgba(2, 6, 23, 0.95);
+      backdrop-filter: blur(15px);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 9999;
+    }
+
+    .social-footer a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      transition: all 0.25s ease;
+    }
+
+    .social-footer a:hover {
+      background: #2563eb;
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 600px) {
+      header {
+        justify-content: center;
+      }
+
+      .container {
+        margin: 10px 14px;
+        padding: 22px;
+      }
+
+      h1 {
+        font-size: 34px;
+      }
+
+      .supply {
+        flex-direction: column;
+      }
+
+      .supply-card {
+        width: 100%;
+      }
+
+      .social-footer {
+        gap: 8px;
+        padding: 12px 6px;
+      }
+
+      .social-footer a {
+        padding: 9px 10px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <button id="connectBtn" onclick="connectWallet()">Connect Wallet</button>
+</header>
+
+<main class="container">
+  <h1>Blue Triangle</h1>
+  <h3>BTN NFT Collection</h3>
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+    <polygon points="100,20 180,180 20,180" fill="blue" />
+  </svg>
+
+  <div class="supply">
+    <div class="supply-card">
+      <p>Total Minted</p>
+      <span id="totalMinted">0</span>
+    </div>
+
+    <div class="supply-card">
+      <p>Total Supply</p>
+      <span id="totalSupply">100</span>
+    </div>
+  </div>
+
+  <div class="mint-box">
+    <h2>Free Mint</h2>
+    <p>Mint 1 to 3 NFTs per wallet</p>
+    <input id="freeAmount" type="number" min="1" max="3" value="1" />
+    <br />
+    <button onclick="freeMint()">Free Mint</button>
+  </div>
+
+  <div class="mint-box">
+    <h2>Paid Mint</h2>
+    <p>0.0001 ETH each | Mint 1 to 5 NFTs per wallet</p>
+    <input id="paidAmount" type="number" min="1" max="5" value="1" />
+    <br />
+    <button onclick="paidMint()">Paid Mint</button>
+  </div>
+
+  <div id="status"></div>
+</main>
+
+<footer class="social-footer">
+  <a href="https://t.me/YOUR_TELEGRAM" target="_blank">📨 Telegram</a>
+  <a href="https://x.com/YOUR_X_ACCOUNT" target="_blank">𝕏 X</a>
+  <a href="https://warpcast.com/YOUR_FARCASTER" target="_blank">🟣 Farcaster</a>
+</footer>
+
+<script>
+  const CONTRACT_ADDRESS = "0xf6298A27caF23b4258959382a3bD0c34eaDEF09a";
+
+  const CONTRACT_ABI = [
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "freeMint",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "paidMint",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "totalMinted",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "totalSupply",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "pure",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "PAID_MINT_PRICE",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "freeMinted",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "paidMinted",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ];
+
+  let provider;
+  let signer;
+  let contract;
+  let userAccount;
+
+  const SEPOLIA_CHAIN_ID = "0xaa36a7";
+
+  async function connectWallet() {
+    if (!window.ethereum) {
+      alert("Please open this website inside MetaMask browser or install MetaMask.");
+      return;
+    }
+
+    try {
+      setStatus("Connecting wallet...");
+
+      await window.ethereum.request({
+        method: "eth_requestAccounts"
+      });
+
+      const chainId = await window.ethereum.request({
+        method: "eth_chainId"
+      });
+
+      if (chainId !== SEPOLIA_CHAIN_ID) {
+        await switchToSepolia();
+      }
+
+      provider = new ethers.providers.Web3Provider(window.ethereum);
+      signer = provider.getSigner();
+      userAccount = await signer.getAddress();
+
+      contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+      document.getElementById("connectBtn").innerText =
+        userAccount.slice(0, 6) + "..." + userAccount.slice(-4);
+
+      setStatus("Wallet connected");
+      await loadSupply();
+
+    } catch (error) {
+      console.error(error);
+      setStatus("Wallet connection failed.");
+    }
+  }
+
+  async function switchToSepolia() {
+    try {
+      await window.ethereum.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: SEPOLIA_CHAIN_ID }]
+      });
+    } catch (switchError) {
+      if (switchError.code === 4902) {
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [
+            {
+              chainId: SEPOLIA_CHAIN_ID,
+              chainName: "Sepolia Test Network",
+              nativeCurrency: {
+                name: "Sepolia ETH",
+                symbol: "ETH",
+                decimals: 18
+              },
+              rpcUrls: ["https://rpc.sepolia.org"],
+              blockExplorerUrls: ["https://sepolia.etherscan.io"]
+            }
+          ]
+        });
+      } else {
+        throw switchError;
+      }
+    }
+  }
+
+  async function loadSupply() {
+    try {
+      if (!contract) return;
+
+      const minted = await contract.totalMinted();
+      const supply = await contract.totalSupply();
+
+      document.getElementById("totalMinted").innerText = minted.toString();
+      document.getElementById("totalSupply").innerText = supply.toString();
+
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  async function freeMint() {
+    if (!contract) {
+      alert("Connect wallet first.");
+      return;
+    }
+
+    const amount = Number(document.getElementById("freeAmount").value);
+
+    if (amount < 1 || amount > 3) {
+      alert("Free mint amount must be between 1 and 3.");
+      return;
+    }
+
+    try {
+      setStatus("Checking free mint limit...");
+
+      const alreadyMinted = await contract.freeMinted(userAccount);
+
+      if (alreadyMinted.add(amount).gt(3)) {
+        setStatus("Free mint limit exceeded. Max 3 per wallet.");
+        return;
+      }
+
+      setStatus("Waiting for wallet approval...");
+
+      const tx = await contract.freeMint(amount);
+
+      setStatus("Minting... please wait.");
+      await tx.wait();
+
+      setStatus("Mint successfully!");
+      await loadSupply();
+
+    } catch (error) {
+      console.error(error);
+      setStatus(getErrorMessage(error));
+    }
+  }
+
+  async function paidMint() {
+    if (!contract) {
+      alert("Connect wallet first.");
+      return;
+    }
+
+    const amount = Number(document.getElementById("paidAmount").value);
+
+    if (amount < 1 || amount > 5) {
+      alert("Paid mint amount must be between 1 and 5.");
+      return;
+    }
+
+    try {
+      setStatus("Checking paid mint limit...");
+
+      const alreadyMinted = await contract.paidMinted(userAccount);
+
+      if (alreadyMinted.add(amount).gt(5)) {
+        setStatus("Paid mint limit exceeded. Max 5 per wallet.");
+        return;
+      }
+
+      const price = await contract.PAID_MINT_PRICE();
+      const totalPrice = price.mul(amount);
+
+      setStatus("Waiting for wallet approval...");
+
+      const tx = await contract.paidMint(amount, {
+        value: totalPrice
+      });
+
+      setStatus("Minting... please wait.");
+      await tx.wait();
+
+      setStatus("Mint successfully!");
+      await loadSupply();
+
+    } catch (error) {
+      console.error(error);
+      setStatus(getErrorMessage(error));
+    }
+  }
+
+  function setStatus(message) {
+    document.getElementById("status").innerText = message;
+  }
+
+  function getErrorMessage(error) {
+    if (error.code === 4001) {
+      return "Transaction rejected by user.";
+    }
+
+    if (error.message && error.message.includes("insufficient funds")) {
+      return "Insufficient Sepolia ETH.";
+    }
+
+    if (error.reason) {
+      return error.reason;
+    }
+
+    return "Transaction failed.";
+  }
+
+  if (window.ethereum) {
+    window.ethereum.on("accountsChanged", function () {
+      window.location.reload();
+    });
+
+    window.ethereum.on("chainChanged", function () {
+      window.location.reload();
+    });
+  }
+</script>
+
+</body>
+</html>
